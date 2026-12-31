@@ -684,17 +684,20 @@ void PlayerScreen::draw(Renderer &r) {
 		if (!args_.subtitle.empty()) r.text(fonts_.body, args_.subtitle, x, y + S(36), theme::BASE_CONTENT_MUTED);
 		const double duration = player_->duration();
 		const double position = pending_seek_ >= 0 ? pending_seek_ : player_->position();
-		// Gold volume badge at the right edge, vertically centred.
-		const float vol_w = S(154), vol_h = S(92);
-		const float vol_x = W - S(184), vol_y = (H - vol_h) / 2;
-		r.rounded_rect(vol_x, vol_y, vol_w, vol_h, S(22), rgb(0x09080B, 0.82f));
-		r.rounded_rect(vol_x + S(3), vol_y + S(3), vol_w - S(6), vol_h - S(6), S(19), rgb(0x21182A, 0.94f));
+		// Royal crown-shaped volume crest, centred on the right side.
+		const float vol_w = S(214), vol_h = S(76);
+		const float vol_x = W - S(238), vol_y = (H - vol_h) / 2 + S(12);
+		r.rounded_rect(vol_x, vol_y, vol_w, vol_h, S(25), rgb(0x08070A, 0.88f));
+		r.rounded_rect(vol_x + S(3), vol_y + S(3), vol_w - S(6), vol_h - S(6), S(22), rgb(0x21152B, 0.96f));
+		const std::string crown = "♛";
+		const float crown_w = fonts_.page_header.measure(crown);
+		r.text(fonts_.page_header, crown, vol_x + (vol_w - crown_w) / 2, vol_y - S(18), theme::ACCENT);
 		const std::string vol_label = std::to_string(volume_percent_) + "%";
 		const float vol_text_w = fonts_.section.measure(vol_label);
-		r.text(fonts_.section, vol_label, vol_x + (vol_w - vol_text_w) / 2, vol_y + S(43), theme::ACCENT);
-		r.rounded_rect(vol_x + S(18), vol_y + S(62), vol_w - S(36), S(9), S(5), rgb(0xFFFFFF, 0.22f));
-		const float fill_w = (vol_w - S(36)) * (volume_percent_ / 100.0f);
-		if (fill_w > 0) r.rounded_rect(vol_x + S(18), vol_y + S(62), fill_w, S(9), S(5), theme::ACCENT);
+		r.text(fonts_.section, vol_label, vol_x + (vol_w - vol_text_w) / 2, vol_y + S(37), theme::ACCENT);
+		r.rounded_rect(vol_x + S(20), vol_y + S(54), vol_w - S(40), S(8), S(4), rgb(0xFFFFFF, 0.22f));
+		const float fill_w = (vol_w - S(40)) * (volume_percent_ / 100.0f);
+		if (fill_w > 0) r.rounded_rect(vol_x + S(20), vol_y + S(54), fill_w, S(8), S(4), theme::ACCENT);
 		const float bar_y = H - S(72);
 		ui::progress(r, x, bar_y, right - x, S(8), duration > 0 ? (float)(position / duration) : 0.0f);
 		const float ty = bar_y + S(42);
