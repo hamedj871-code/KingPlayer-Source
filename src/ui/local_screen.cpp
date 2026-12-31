@@ -1,4 +1,5 @@
 #include "local_screen.h"
+#include "settings_screen.h"
 #include "../platform/platform.h"
 #include "theme.h"
 #include <algorithm>
@@ -83,8 +84,11 @@ void LocalScreen::update(double dt, uint32_t pressed) {
    retry_timer_=0;
    if(find_usb()) scan();
   }
-  if(pressed & (platform::BUTTON_TRIANGLE | platform::BUTTON_OPTIONS)) {
+  if(pressed & platform::BUTTON_TRIANGLE) {
    if(find_usb()) scan();
+  }
+  if(pressed & platform::BUTTON_OPTIONS) {
+   nav_.push(std::unique_ptr<Screen>(new SettingsScreen(fonts_,nav_)));
   }
   return;
  }
@@ -101,8 +105,12 @@ void LocalScreen::update(double dt, uint32_t pressed) {
   }
   return;
  }
- if(pressed & (platform::BUTTON_TRIANGLE | platform::BUTTON_OPTIONS)) {
+ if(pressed & platform::BUTTON_TRIANGLE) {
   scan();
+  return;
+ }
+ if(pressed & platform::BUTTON_OPTIONS) {
+  nav_.push(std::unique_ptr<Screen>(new SettingsScreen(fonts_,nav_)));
   return;
  }
  if(pressed & platform::BUTTON_UP) selected_=std::max(0,selected_-1);
@@ -138,5 +146,5 @@ void LocalScreen::draw(Renderer &r) {
   std::string label=(entries_[i].directory?"[DIR]  ":"[VIDEO]  ")+entries_[i].name;
   r.text(fonts_.body,fonts_.body.ellipsize(label,1640),135,y,active?theme::BASE_CONTENT:theme::BASE_CONTENT_MUTED);
  }
- r.text(fonts_.small,"UP / DOWN   •   X Open   •   O Back   •   △ Refresh",100,1010,theme::BASE_CONTENT_MUTED);
+ r.text(fonts_.small,"UP / DOWN   •   X Open   •   O Back   •   △ Refresh   •   OPTIONS Settings",100,1010,theme::BASE_CONTENT_MUTED);
 }
