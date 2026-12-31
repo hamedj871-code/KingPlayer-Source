@@ -1,3 +1,4 @@
+# Build from the current branch HEAD so the packaged app includes the latest UI entry point.
 name: Build KingPlayer PS4
 
 on:
