@@ -19,6 +19,13 @@ jobs:
       - name: دریافت سورس
         uses: actions/checkout@v4
 
+      - name: نصب آیکون سلطنتی KingPlayer
+        run: |
+          sudo apt-get update
+          sudo apt-get install -y imagemagick
+          mkdir -p sce_sys
+          convert -background none assets/kingplayer_icon.svg -resize 512x512 sce_sys/icon0.png
+
       - name: ساخت برنامه PS4
         run: |
           chmod +x build.sh
