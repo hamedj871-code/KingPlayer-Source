@@ -1,4 +1,4 @@
-# PS4 build (OpenOrbis) of Stremio PS4. Usually run through ./build.sh ps4.
+# PS4 build (OpenOrbis) of KingPlayer. Usually run through ./build.sh ps4.
 #
 #   make -f Makefile.ps4          -> build_ps4/stremio-ps4-<version>.pkg
 #   make -f Makefile.ps4 clean
@@ -11,10 +11,10 @@
 # is "MM.mm" as the PS4 expects.
 APP_VERSION := $(shell cat VERSION)
 PKG_VERSION := $(shell awk -F. '{ printf "%02d.%02d", $$1, $$2 }' VERSION)
-TITLE       := Stremio PS4
-TITLE_ID    := STRM00010
+TITLE       := KingPlayer
+TITLE_ID    := KNGP00001
 # Kept from the app's earlier name so new packages install over existing ones.
-CONTENT_ID  := IV0000-STRM00010_00-STREMIOTV0000000
+CONTENT_ID  := IV0000-KNGP00001_00-KINGPLAYER000001
 
 TOOLCHAIN   := $(OO_PS4_TOOLCHAIN)
 BIN         := $(TOOLCHAIN)/bin/linux
@@ -92,7 +92,7 @@ stage: $(STAGE)/eboot.bin
 $(OUT)/$(CONTENT_ID).pkg: stage
 	cd $(STAGE) && $(BIN)/create-gp4 -out pkg.gp4 --content-id=$(CONTENT_ID) --files "$(STAGED)"
 	cd $(STAGE) && $(BIN)/PkgTool.Core pkg_build pkg.gp4 ..
-	cp $@ $(OUT)/stremio-ps4-$(APP_VERSION).pkg
+	cp $@ $(OUT)/KingPlayer-PS4-$(APP_VERSION).pkg
 
 clean:
 	rm -rf $(OUT)
