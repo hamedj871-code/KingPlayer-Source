@@ -414,6 +414,9 @@ public:
 		}
 	}
 
+	void set_volume(int percent) override { volume_ = std::clamp(percent, 0, 100); }
+	int volume() const override { return volume_.load(); }
+
 	void seek(double seconds) override {
 		const uint64_t ms = (uint64_t)(std::max(0.0, seconds) * 1000);
 		if (!handle_ || !started_) {
@@ -593,7 +596,15 @@ private:
 		}
 		size_t consumed = 0;
 		while (pending.size() - consumed >= AUDIO_GRAIN * 2 && !stop_) {
-			if (audio_port_ >= 0) sceAudioOutOutput(audio_port_, pending.data() + consumed);
+			const float gain = volume_.load() / 100.0f;
+			if (audio_port_ >= 0) {
+				if (gain >= 0.999f) sceAudioOutOutput(audio_port_, pending.data() + consumed);
+				else {
+					int16_t grain[AUDIO_GRAIN * 2];
+					for (size_t i = 0; i < AUDIO_GRAIN * 2; ++i) grain[i] = (int16_t)std::clamp((int)(pending[consumed + i] * gain), -32768, 32767);
+					sceAudioOutOutput(audio_port_, grain);
+				}
+			}
 			consumed += AUDIO_GRAIN * 2;
 		}
 		pending.erase(pending.begin(), pending.begin() + consumed);
@@ -693,6 +704,7 @@ private:
 	SceAvPlayerHandle handle_ = nullptr;
 	Stream *stream_ = nullptr;
 	int audio_port_ = -1;
+	std::atomic<int> volume_{ 100 };
 
 	std::atomic<State> state_{ IDLE };
 	std::string error_;
