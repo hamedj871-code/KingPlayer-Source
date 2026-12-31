@@ -53,7 +53,28 @@ uint32_t g_mapping[CONTROLLER_KEY_COUNT] = {
 	BUTTON_ACCEPT, BUTTON_BACK, BUTTON_OPTIONS, BUTTON_L1, BUTTON_R1,
 	BUTTON_TRIANGLE, BUTTON_SQUARE, BUTTON_L2, BUTTON_R2, 0, 0
 };
+
 double g_last_present = 0.0;
+
+// GoldHEN SDK process credentials backup. This affects this process only.
+struct GoldHENJailbreakBackup {
+	uint32_t cr_uid, cr_ruid, cr_rgid, cr_groups;
+	uint64_t cr_paid, cr_caps[2];
+	void *cr_prison, *fd_cdir, *fd_jdir, *fd_rdir;
+};
+GoldHENJailbreakBackup g_jailbreak_backup = {};
+bool g_usb_access_enabled = false;
+
+long goldhen_command(uint64_t command, void *data, bool &failed) {
+	long result;
+	unsigned char carry;
+	__asm__ volatile("syscall\n\tsetc %1"
+		: "=a"(result), "=q"(carry)
+		: "a"(0L), "D"(500L), "S"(command), "d"(data)
+		: "rcx", "r8", "r9", "r10", "r11", "memory", "cc");
+	failed = carry != 0;
+	return result;
+}
 
 // Table exported by libScePrecompiledShaders (layout from the OpenOrbis
 // Piglet sample).
@@ -164,6 +185,15 @@ bool init_pad() {
 } // namespace
 
 namespace platform {
+
+bool enable_usb_access() {
+	if (g_usb_access_enabled) return true;
+	bool failed = false;
+	const long rc = goldhen_command(2, &g_jailbreak_backup, failed);
+	log("GoldHEN jailbreak command: rc=%ld carry=%d", rc, failed ? 1 : 0);
+	g_usb_access_enabled = !failed && rc == 0;
+	return g_usb_access_enabled;
+}
 
 bool init(int width, int height) {
 	g_log = fopen(LOG_PATH, "w");
