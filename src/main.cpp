@@ -97,6 +97,12 @@ int main() {
 
 	platform::log("KingPlayer %s", APP_VERSION);
 	platform::log("ready");
+#if defined(STREMIO_PS4)
+	// GoldHEN must grant this process access to /mnt/usbN before USB scanning.
+	if (!platform::enable_usb_access()) {
+		platform::log("USB access unavailable: GoldHEN SDK jailbreak command failed");
+	}
+#endif
 
 	// Screen stack: sign-in or Home at the bottom (switched whenever the session
 	// changes), with Details and Player pushed on top.
