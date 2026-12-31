@@ -1,5 +1,5 @@
 #!/bin/bash
-# Stremio PS4: one entry point for all builds. See BUILDING.md.
+# KingPlayer PS4: one entry point for all builds. See BUILDING.md.
 #
 #   ./build.sh ps4            PS4 package, built inside Docker/Podman (reproducible)
 #   ./build.sh ps4 --local    PS4 package with a locally installed toolchain
@@ -26,14 +26,14 @@ ps4)
 			tools/build_harfbuzz_ps4.sh
 		fi
 		make -f Makefile.ps4 -j"$(nproc)"
-		echo "Package: build_ps4/stremio-ps4-$(cat VERSION).pkg"
+		echo "Package: build_ps4/KingPlayer-PS4-$(cat VERSION).pkg"
 	else
 		engine=$(command -v docker || command -v podman || true)
 		if [ -z "$engine" ]; then
 			echo "Docker or Podman is needed (or use: ./build.sh ps4 --local)" >&2
 			exit 1
 		fi
-		"$engine" build -t stremio-ps4-build tools/docker
+		"$engine" build -t kingplayer-ps4-build tools/docker
 		"$engine" run --rm --user "$(id -u):$(id -g)" -v "$PWD":/src stremio-ps4-build ./build.sh ps4 --local
 	fi
 	;;
