@@ -7,6 +7,7 @@
 #include "theme.h"
 
 #include <algorithm>
+#include <sstream>
 
 namespace {
 using theme::S;
@@ -16,11 +17,20 @@ float item_h() { return S(84); }
 float item_gap() { return S(16); }
 float items_top() { return S(170); }
 const float SIGN_OUT_CONFIRM_SECONDS = 3.0f;
+const uint32_t MAPPING_ACTIONS[] = { 0, platform::BUTTON_UP, platform::BUTTON_DOWN, platform::BUTTON_LEFT,
+	platform::BUTTON_RIGHT, platform::BUTTON_ACCEPT, platform::BUTTON_BACK, platform::BUTTON_OPTIONS,
+	platform::BUTTON_L1, platform::BUTTON_R1, platform::BUTTON_TRIANGLE, platform::BUTTON_SQUARE,
+	platform::BUTTON_L2, platform::BUTTON_R2 };
+const char *MAPPING_ACTION_NAMES[] = { "Disabled", "Up", "Down", "Left", "Right", "Play / Pause",
+	"Back", "Options", "L1 action", "R1 action", "Triangle action", "Square action", "L2 action", "R2 action" };
+const char *MAPPING_KEY_NAMES[] = { "D-pad Up", "D-pad Down", "D-pad Left", "D-pad Right", "Cross",
+	"Circle", "Options", "L1", "R1", "Triangle", "Square", "L2", "R2", "L3", "R3" };
 } // namespace
 
 SettingsScreen::SettingsScreen(Fonts &fonts, Navigator &nav) : fonts_(fonts), navigator_(nav) {
 	avplayer_ = VideoPlayer::hardware_selected();
 	refresh_items();
+	load_mapping();
 }
 
 void SettingsScreen::refresh_items() {
@@ -32,6 +42,7 @@ void SettingsScreen::refresh_items() {
 	items.push_back({ UI_SCALE, "UI scale",
 		std::string(pct > theme::UI_SCALE_MIN ? "\xE2\x97\x80  " : "") + std::to_string(pct) + "%" +
 				(pct < theme::UI_SCALE_MAX ? "  \xE2\x96\xB6" : "") });
+items.push_back({ CONTROLLER_MAPPING, "Controller mapping", "Configure buttons" });
 #if defined(STREMIO_PS4)
 	items.push_back({ VIDEO_PLAYER, "Video player", avplayer_ ? "PS4 hardware (MP4 only)" : "FFmpeg (plays everything)" });
 #endif
@@ -56,6 +67,9 @@ void SettingsScreen::activate() {
 			return;
 		}
 		sign_out_armed_ = SIGN_OUT_CONFIRM_SECONDS;
+	} else if (action == CONTROLLER_MAPPING) {
+		mapping_open_ = true;
+		mapping_index_ = 0;
 	} else if (action == UI_SCALE) {
 		step_scale((100 - theme::ui_scale_percent()) / theme::UI_SCALE_STEP); // Cross: back to 100%
 	} else if (action == VIDEO_PLAYER) {
@@ -66,6 +80,10 @@ void SettingsScreen::activate() {
 }
 
 void SettingsScreen::update(double dt, uint32_t pressed) {
+	if (mapping_open_) {
+		update_mapping(dt, pressed);
+		return;
+	}
 	if (bar_.handle_shoulders(pressed, fonts_, navigator_)) return;
 	if (on_bar_) {
 		if (bar_.handle_focused(pressed, fonts_, navigator_)) return;
@@ -94,7 +112,77 @@ void SettingsScreen::update(double dt, uint32_t pressed) {
 	bar_.update(dt, on_bar_);
 }
 
+
+void SettingsScreen::load_mapping() {
+	std::string data;
+	if (!platform::read_file(platform::data_dir() + "controller_mapping.txt", data)) return;
+	std::istringstream in(data);
+	int key = -1;
+	uint32_t action = 0;
+	while (in >> key >> action) platform::set_controller_mapping(key, action);
+}
+
+void SettingsScreen::save_mapping() {
+	std::string data;
+	for (int i = 0; i < platform::CONTROLLER_KEY_COUNT; ++i) {
+		data += std::to_string(i) + " " + std::to_string(platform::controller_mapping(i)) + "\n";
+	}
+	platform::write_file(platform::data_dir() + "controller_mapping.txt", data);
+}
+
+void SettingsScreen::update_mapping(double, uint32_t pressed) {
+	if (pressed & (platform::BUTTON_BACK | platform::BUTTON_OPTIONS)) {
+		mapping_open_ = false;
+		return;
+	}
+	if (pressed & platform::BUTTON_UP) mapping_index_ = std::max(0, mapping_index_ - 1);
+	if (pressed & platform::BUTTON_DOWN) mapping_index_ = std::min(platform::CONTROLLER_KEY_COUNT - 1, mapping_index_ + 1);
+	if (pressed & platform::BUTTON_TRIANGLE) {
+		platform::reset_controller_mapping();
+		save_mapping();
+		bar_.show_toast("Controller mapping reset");
+	}
+	if (pressed & (platform::BUTTON_LEFT | platform::BUTTON_RIGHT | platform::BUTTON_ACCEPT)) {
+		const uint32_t current = platform::controller_mapping(mapping_index_);
+		int selected = 0;
+		for (int i = 0; i < (int)(sizeof(MAPPING_ACTIONS) / sizeof(MAPPING_ACTIONS[0])); ++i)
+			if (MAPPING_ACTIONS[i] == current) selected = i;
+		const int count = (int)(sizeof(MAPPING_ACTIONS) / sizeof(MAPPING_ACTIONS[0]));
+		const int step = (pressed & platform::BUTTON_LEFT) ? -1 : 1;
+		selected = (selected + step + count) % count;
+		platform::set_controller_mapping(mapping_index_, MAPPING_ACTIONS[selected]);
+		save_mapping();
+	}
+}
+
+void SettingsScreen::draw_mapping(Renderer &r) {
+	r.text(fonts_.page_header, "Controller mapping", MARGIN_X, S(96), theme::BASE_CONTENT);
+	r.text(fonts_.body, "Left / Right: change action    Triangle: reset    Circle: back",
+		MARGIN_X, S(136), theme::BASE_CONTENT_MUTED);
+	const float y0 = S(190), h = S(52), gap = S(8), w = S(1120);
+	for (int i = 0; i < platform::CONTROLLER_KEY_COUNT; ++i) {
+		const float y = y0 + i * (h + gap);
+		if (y > H - S(80)) break;
+		const bool selected = i == mapping_index_;
+		ui::begin_focus(r, MARGIN_X, y, w, h, theme::radius_field(), selected ? 1.0f : 0.0f, 1.0f);
+		r.rounded_rect(MARGIN_X, y, w, h, theme::radius_field(), selected ? mix(theme::BASE_200, theme::PRIMARY, 0.22f) : theme::BASE_200);
+		r.text(fonts_.body, MAPPING_KEY_NAMES[i], MARGIN_X + S(24), y + h / 2 + S(7), theme::BASE_CONTENT);
+		const uint32_t current = platform::controller_mapping(i);
+		int action = 0;
+		for (int j = 0; j < (int)(sizeof(MAPPING_ACTIONS) / sizeof(MAPPING_ACTIONS[0])); ++j)
+			if (MAPPING_ACTIONS[j] == current) action = j;
+		const std::string value = std::string("<  ") + MAPPING_ACTION_NAMES[action] + "  >";
+		const float vw = fonts_.body.measure(value);
+		r.text(fonts_.body, value, MARGIN_X + w - S(24) - vw, y + h / 2 + S(7), theme::BASE_CONTENT);
+		ui::end_focus(r, MARGIN_X, y, w, h, theme::radius_field(), selected ? 1.0f : 0.0f);
+	}
+}
+
 void SettingsScreen::draw(Renderer &r) {
+	if (mapping_open_) {
+		draw_mapping(r);
+		return;
+	}
 	r.text(fonts_.page_header, "Settings", MARGIN_X, S(96), theme::BASE_CONTENT);
 	const float R = theme::radius_field();
 	for (int i = 0; i < (int)items_.size(); i++) {
