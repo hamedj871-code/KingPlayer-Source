@@ -39,6 +39,11 @@ namespace {
 SDL_Window *g_window = nullptr;
 SDL_GLContext g_context = nullptr;
 SDL_GameController *g_pad = nullptr;
+uint32_t g_mapping[CONTROLLER_KEY_COUNT] = {
+	BUTTON_UP, BUTTON_DOWN, BUTTON_LEFT, BUTTON_RIGHT,
+	BUTTON_ACCEPT, BUTTON_BACK, BUTTON_OPTIONS, BUTTON_L1, BUTTON_R1,
+	BUTTON_TRIANGLE, BUTTON_SQUARE, BUTTON_L2, BUTTON_R2, 0, 0
+};
 int g_logical_w = 1920, g_logical_h = 1080;
 std::string g_base_path;
 
@@ -259,22 +264,43 @@ bool poll(uint32_t &held) {
 	if (k[SDL_SCANCODE_E] || k[SDL_SCANCODE_PAGEDOWN]) held |= BUTTON_R1;
 	if (k[SDL_SCANCODE_T]) held |= BUTTON_TRIANGLE;
 	if (k[SDL_SCANCODE_F]) held |= BUTTON_SQUARE;
+	bool down[CONTROLLER_KEY_COUNT] = {};
 	if (g_pad) {
 		auto b = [](SDL_GameControllerButton btn) { return SDL_GameControllerGetButton(g_pad, btn) != 0; };
-		if (b(SDL_CONTROLLER_BUTTON_DPAD_UP)) held |= BUTTON_UP;
-		if (b(SDL_CONTROLLER_BUTTON_DPAD_DOWN)) held |= BUTTON_DOWN;
-		if (b(SDL_CONTROLLER_BUTTON_DPAD_LEFT)) held |= BUTTON_LEFT;
-		if (b(SDL_CONTROLLER_BUTTON_DPAD_RIGHT)) held |= BUTTON_RIGHT;
-		if (b(SDL_CONTROLLER_BUTTON_A)) held |= BUTTON_ACCEPT;
-		if (b(SDL_CONTROLLER_BUTTON_B)) held |= BUTTON_BACK;
-		if (b(SDL_CONTROLLER_BUTTON_START)) held |= BUTTON_OPTIONS;
-		if (b(SDL_CONTROLLER_BUTTON_LEFTSHOULDER)) held |= BUTTON_L1;
-		if (b(SDL_CONTROLLER_BUTTON_RIGHTSHOULDER)) held |= BUTTON_R1;
-		if (b(SDL_CONTROLLER_BUTTON_Y)) held |= BUTTON_TRIANGLE;
-		if (b(SDL_CONTROLLER_BUTTON_X)) held |= BUTTON_SQUARE;
+		down[KEY_UP] = b(SDL_CONTROLLER_BUTTON_DPAD_UP);
+		down[KEY_DOWN] = b(SDL_CONTROLLER_BUTTON_DPAD_DOWN);
+		down[KEY_LEFT] = b(SDL_CONTROLLER_BUTTON_DPAD_LEFT);
+		down[KEY_RIGHT] = b(SDL_CONTROLLER_BUTTON_DPAD_RIGHT);
+		down[KEY_CROSS] = b(SDL_CONTROLLER_BUTTON_A);
+		down[KEY_CIRCLE] = b(SDL_CONTROLLER_BUTTON_B);
+		down[KEY_OPTIONS] = b(SDL_CONTROLLER_BUTTON_START);
+		down[KEY_L1] = b(SDL_CONTROLLER_BUTTON_LEFTSHOULDER);
+		down[KEY_R1] = b(SDL_CONTROLLER_BUTTON_RIGHTSHOULDER);
+		down[KEY_TRIANGLE] = b(SDL_CONTROLLER_BUTTON_Y);
+		down[KEY_SQUARE] = b(SDL_CONTROLLER_BUTTON_X);
+		down[KEY_L3] = b(SDL_CONTROLLER_BUTTON_LEFTSTICK);
+		down[KEY_R3] = b(SDL_CONTROLLER_BUTTON_RIGHTSTICK);
+		down[KEY_L2] = SDL_GameControllerGetAxis(g_pad, SDL_CONTROLLER_AXIS_TRIGGERLEFT) > 8000;
+		down[KEY_R2] = SDL_GameControllerGetAxis(g_pad, SDL_CONTROLLER_AXIS_TRIGGERRIGHT) > 8000;
 	}
+	for (int i = 0; i < CONTROLLER_KEY_COUNT; ++i) if (down[i]) held |= g_mapping[i];
 	held |= run_script();
 	return true;
+}
+
+void set_controller_mapping(int key, uint32_t action) {
+	if (key >= 0 && key < CONTROLLER_KEY_COUNT) g_mapping[key] = action;
+}
+uint32_t controller_mapping(int key) {
+	return key >= 0 && key < CONTROLLER_KEY_COUNT ? g_mapping[key] : 0;
+}
+void reset_controller_mapping() {
+	const uint32_t defaults[CONTROLLER_KEY_COUNT] = {
+		BUTTON_UP, BUTTON_DOWN, BUTTON_LEFT, BUTTON_RIGHT,
+		BUTTON_ACCEPT, BUTTON_BACK, BUTTON_OPTIONS, BUTTON_L1, BUTTON_R1,
+		BUTTON_TRIANGLE, BUTTON_SQUARE, BUTTON_L2, BUTTON_R2, 0, 0
+	};
+	memcpy(g_mapping, defaults, sizeof(g_mapping));
 }
 
 void present() {
