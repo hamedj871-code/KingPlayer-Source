@@ -499,15 +499,57 @@ private:
 		for (int32_t id : events) {
 			switch (id) {
 				case SCE_AVPLAYER_STATE_READY: {
-					// READY means AddSource has been parsed and streams are available.
-					// Start explicitly instead of relying on autoStart (FW-dependent).
+					// READY only means the source was parsed. PS4 titles enable the
+					// selected video/audio streams before calling Start.
 					if (!started_) {
-						const int rc = sceAvPlayerStart(handle_);
-						platform::log("avplayer: Start after READY -> 0x%08X", rc);
-						if (rc < 0) {
-							fail("PS4 could not start video playback (" + hex(rc) + ")");
+						const int count = sceAvPlayerStreamCount(handle_);
+						platform::log("avplayer: READY, stream count -> %d", count);
+						if (count <= 0) {
+							fail("PS4 found no playable streams in this video");
 							return;
 						}
+						int video_id = -1;
+						int audio_id = -1;
+						for (int i = 0; i < count && i < 32; ++i) {
+							SceAvPlayerStreamInfo info;
+							memset(&info, 0, sizeof(info));
+							const int info_rc = sceAvPlayerGetStreamInfo(handle_, (uint32_t)i, &info);
+							if (info_rc < 0) {
+								platform::log("avplayer: GetStreamInfo(%d) -> 0x%08X", i, info_rc);
+								continue;
+							}
+						if (info.type == SCE_AVPLAYER_VIDEO && video_id < 0) {
+							video_id = i;
+							duration_ = std::max(duration_, info.duration / 1000.0);
+						} else if (info.type == SCE_AVPLAYER_AUDIO && audio_id < 0) {
+							audio_id = i;
+							duration_ = std::max(duration_, info.duration / 1000.0);
+						}
+					}
+					if (video_id < 0) {
+						fail("PS4 could not find a video stream in this file");
+						return;
+					}
+					int rc = sceAvPlayerEnableStream(handle_, (uint32_t)video_id);
+					platform::log("avplayer: EnableStream(video %d) -> 0x%08X", video_id, rc);
+					if (rc < 0) {
+						fail("PS4 could not enable the video stream (" + hex(rc) + ")");
+						return;
+					}
+					if (audio_id >= 0) {
+						rc = sceAvPlayerEnableStream(handle_, (uint32_t)audio_id);
+						platform::log("avplayer: EnableStream(audio %d) -> 0x%08X", audio_id, rc);
+						if (rc < 0) {
+							fail("PS4 could not enable the audio stream (" + hex(rc) + ")");
+							return;
+						}
+					}
+					rc = sceAvPlayerStart(handle_);
+					platform::log("avplayer: Start after stream selection -> 0x%08X", rc);
+					if (rc < 0) {
+						fail("PS4 could not start video playback (" + hex(rc) + ")");
+						return;
+					}
 					}
 					break;
 				}
