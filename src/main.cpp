@@ -7,8 +7,7 @@
 #include "platform/platform.h"
 #include "render/font.h"
 #include "render/renderer.h"
-#include "ui/home_screen.h"
-#include "ui/login_screen.h"
+#include "ui/local_screen.h"
 #include "ui/theme.h"
 
 #include <algorithm>
@@ -96,14 +95,7 @@ int main() {
 		}
 	}
 
-	Stremio &s = stremio();
-	s.init();
-#if defined(STREMIO_DEV)
-	if (!s.logged_in() && getenv("STREMIO_PS4_DEMO")) {
-		s.start_demo();
-	}
-#endif
-	platform::log("Stremio PS4 %s", APP_VERSION);
+	platform::log("KingPlayer %s", APP_VERSION);
 	platform::log("ready");
 
 	// Screen stack: sign-in or Home at the bottom (switched whenever the session
@@ -133,7 +125,7 @@ int main() {
 			while (!screens.empty()) screens.pop_back(); // top first
 		}
 	} stack;
-	int seen_auth_rev = -1;
+	stack.screens.push_back(std::unique_ptr<Screen>(new LocalScreen(fonts, stack)));
 	int frames = 0;
 	InputRepeater input;
 	double last = platform::now();
@@ -145,19 +137,7 @@ int main() {
 
 		http::poll();
 		images::update();
-		s.update(dt);
-		if (s.auth_rev != seen_auth_rev) {
-			seen_auth_rev = s.auth_rev;
-			stack.clear(); // destroy old screens first (stops link polling / playback)
-			if (s.logged_in()) {
-				stack.screens.push_back(std::unique_ptr<Screen>(new HomeScreen(fonts, stack)));
-				s.refresh();
-			} else {
-				stack.screens.push_back(std::unique_ptr<Screen>(new LoginScreen(fonts)));
-			}
-		}
-
-		Screen &top = *stack.screens.back();
+				Screen &top = *stack.screens.back();
 		top.update(dt, input.update(held, now));
 		renderer.begin_frame(theme::BASE_100);
 		top.draw(renderer);
