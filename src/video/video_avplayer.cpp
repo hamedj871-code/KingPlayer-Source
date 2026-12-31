@@ -364,7 +364,9 @@ public:
 		init.eventReplacement.eventCallback = on_event;
 		init.basePriority = 700;
 		init.numOutputVideoFrameBuffers = 2;
-		init.autoStart = 1;
+		// Start explicitly after the READY event. Some PS4 firmware versions do not
+		// reliably honor autoStart when a replacement file reader is installed.
+		init.autoStart = 0;
 		init.defaultLanguage = "eng";
 		handle_ = sceAvPlayerInit(&init);
 		if (!handle_) {
@@ -496,7 +498,19 @@ private:
 		}
 		for (int32_t id : events) {
 			switch (id) {
-				case SCE_AVPLAYER_STATE_READY:
+				case SCE_AVPLAYER_STATE_READY: {
+					// READY means AddSource has been parsed and streams are available.
+					// Start explicitly instead of relying on autoStart (FW-dependent).
+					if (!started_) {
+						const int rc = sceAvPlayerStart(handle_);
+						platform::log("avplayer: Start after READY -> 0x%08X", rc);
+						if (rc < 0) {
+							fail("PS4 could not start video playback (" + hex(rc) + ")");
+							return;
+						}
+					}
+					break;
+				}
 				case SCE_AVPLAYER_STATE_PLAY:
 					if (!started_) on_started();
 					if (user_paused_) {
