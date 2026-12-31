@@ -110,7 +110,13 @@ void LocalScreen::update(double dt, uint32_t pressed) {
  if((pressed & platform::BUTTON_ACCEPT) && selected_>=0 && selected_<(int)entries_.size()) {
   Entry e=entries_[selected_];
   if(e.directory) {current_=e.path;scan();}
-  else {PlayerScreen::Args a; a.local_file=true; a.local_path=e.path; a.title=e.name; nav_.push(std::unique_ptr<Screen>(new PlayerScreen(fonts_,nav_,a)));}
+  else {
+   PlayerScreen::Args a;
+   a.local_file=true; a.local_path=e.path; a.title=e.name;
+   for(const Entry &item:entries_) if(!item.directory) a.local_playlist.push_back(item.path);
+   for(int i=0;i<(int)a.local_playlist.size();++i) if(a.local_playlist[i]==e.path) {a.local_index=i;break;}
+   nav_.push(std::unique_ptr<Screen>(new PlayerScreen(fonts_,nav_,a)));
+  }
  }
 }
 
