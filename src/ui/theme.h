@@ -1,4 +1,4 @@
-// KingPlayer premium palette: obsidian, sapphire, ruby and warm gold.
+// KingPlayer palette: deep black, royal purple, glass-white and gold.
 #pragma once
 
 #include "../render/renderer.h"
@@ -6,17 +6,17 @@
 namespace theme {
 
 // Deep obsidian surfaces with subtle blue lift.
-inline const Color BASE_100 = rgb(0x080B12);
-inline const Color BASE_200 = rgb(0x111A27);
-inline const Color BASE_300 = rgb(0x1B2A3D);
-inline const Color BASE_CONTENT = rgb(0xF5F1E8);
-inline const Color BASE_CONTENT_MUTED = rgb(0xD6D0C4, 0.68f);
+inline const Color BASE_100 = rgb(0x030305);
+inline const Color BASE_200 = rgb(0x111016);
+inline const Color BASE_300 = rgb(0x24152F);
+inline const Color BASE_CONTENT = rgb(0xFFFFFF);
+inline const Color BASE_CONTENT_MUTED = rgb(0xFFFFFF, 0.72f);
 
 // Sapphire focus, ruby secondary accents, and metallic gold highlights.
-inline const Color PRIMARY = rgb(0x1677D2);
+inline const Color PRIMARY = rgb(0x8B35D6);
 inline const Color PRIMARY_CONTENT = rgb(0xFFFFFF);
-inline const Color SECONDARY = rgb(0xC9364B);
-inline const Color ACCENT = rgb(0xE6B84A);
+inline const Color SECONDARY = rgb(0xB45BEB);
+inline const Color ACCENT = rgb(0xE8B94F);
 inline const Color ACCENT_CONTENT = BASE_100;
 inline const Color WARNING = rgb(0xF0C45A);
 inline const Color ERROR = rgb(0xFF6678);
