@@ -205,6 +205,7 @@ int32_t sceAvPlayerAddSourceEx(SceAvPlayerHandle h, uint32_t argUriType, SceAvPl
 uint8_t sceAvPlayerGetVideoDataEx(SceAvPlayerHandle h, SceAvPlayerFrameInfoEx *videoInfo);
 int32_t sceAvPlayerAddSource(SceAvPlayerHandle h, const char *argFilename);
 int32_t sceAvPlayerStart(SceAvPlayerHandle h);
+int32_t sceAvPlayerEnableStream(SceAvPlayerHandle h, uint32_t argStreamID);
 int32_t sceAvPlayerStop(SceAvPlayerHandle h);
 int32_t sceAvPlayerPause(SceAvPlayerHandle h);
 int32_t sceAvPlayerResume(SceAvPlayerHandle h);
