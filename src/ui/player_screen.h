@@ -84,6 +84,7 @@ private:
 	VideoPlayer::State last_state_ = VideoPlayer::IDLE;
 	ui::Toast toast_;
 	int aspect_ = 0; // index into the aspect ratio modes (player_screen.cpp)
+	int volume_percent_ = 100;
 
 	// Tracks and subtitles.
 	std::vector<SubtitleItem> addon_subs_;
