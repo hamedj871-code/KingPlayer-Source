@@ -18,6 +18,10 @@
 #include "../platform/threads.h"
 
 #include <unistd.h>
+#include <fcntl.h>
+#include <sys/stat.h>
+#include <cerrno>
+#include <cstring>
 
 #include <algorithm>
 #include <atomic>
@@ -231,6 +235,43 @@ private:
 #endif
 
 // --- Player ---------------------------------------------------------------------------
+
+// Local USB files use the same random-access AVIO path as network streams.
+// Do not hand PS4 mount paths to FFmpeg's built-in file protocol: using pread
+// here keeps USB access under the app's GoldHEN-enabled process credentials.
+class LocalFileSource final : public ByteSource {
+public:
+ explicit LocalFileSource(const std::string &path) : path_(path) {}
+ ~LocalFileSource() override { if (fd_ >= 0) ::close(fd_); }
+ bool open() override {
+  fd_ = ::open(path_.c_str(), O_RDONLY);
+  if (fd_ < 0) { error_ = std::string("Cannot open USB file: ") + strerror(errno); return false; }
+  struct stat st = {};
+  if (::fstat(fd_, &st) != 0 || !S_ISREG(st.st_mode)) {
+   error_ = "USB path is not a regular file";
+   ::close(fd_); fd_ = -1; return false;
+  }
+  size_ = (uint64_t)st.st_size;
+  return true;
+ }
+ int read(uint64_t pos, uint8_t *buf, int len) override {
+  if (aborted_) return -1;
+  if (pos >= size_ || len <= 0) return 0;
+  const size_t count = (size_t)std::min<uint64_t>((uint64_t)len, size_ - pos);
+  const ssize_t n = ::pread(fd_, buf, count, (off_t)pos);
+  if (n < 0) { error_ = std::string("USB read failed: ") + strerror(errno); return -1; }
+  return (int)n;
+ }
+ uint64_t size() const override { return size_; }
+ void abort() override { aborted_ = true; }
+ std::string error() override { return error_; }
+private:
+ std::string path_;
+ int fd_ = -1;
+ uint64_t size_ = 0;
+ std::atomic<bool> aborted_{ false };
+ std::string error_;
+};
 
 class FfmpegPlayer : public VideoPlayer {
 public:
@@ -533,26 +574,30 @@ private:
 		fmt->interrupt_callback.callback = &FfmpegPlayer::interrupt;
 		fmt->interrupt_callback.opaque = this;
 		AVIOContext *io = nullptr;
-		if (network) {
-			{
-				threads::Lock lock(mutex_);
-				reader_ = ByteSource::create(url_, headers_);
-			}
-			if (abort_) return;
-			if (!reader_->open()) {
-				if (!abort_) fail(reader_->error().empty() ? "Couldn't open the stream" : reader_->error());
-				avformat_free_context(fmt);
-				free_io(nullptr);
-				return;
-			}
-			io_pos_ = 0;
-			uint8_t *buffer = (uint8_t *)av_malloc(AVIO_BUFFER);
-			io = avio_alloc_context(buffer, AVIO_BUFFER, 0, this, avio_read, nullptr, avio_seek);
-			fmt->pb = io;
-			fmt->flags |= AVFMT_FLAG_CUSTOM_IO;
+		{
+			threads::Lock lock(mutex_);
+			reader_ = network ? ByteSource::create(url_, headers_) : std::unique_ptr<ByteSource>(new LocalFileSource(url_));
 		}
+		if (abort_) { avformat_free_context(fmt); return; }
+		if (!reader_->open()) {
+			if (!abort_) fail(reader_->error().empty() ? "Couldn't open the stream" : reader_->error());
+			avformat_free_context(fmt);
+			free_io(nullptr);
+			return;
+		}
+		io_pos_ = 0;
+		uint8_t *buffer = (uint8_t *)av_malloc(AVIO_BUFFER);
+		io = avio_alloc_context(buffer, AVIO_BUFFER, 0, this, avio_read, nullptr, avio_seek);
+		if (!io) {
+			av_free(buffer);
+			fail("Couldn't allocate the video input buffer");
+			avformat_free_context(fmt);
+			return;
+		}
+		fmt->pb = io;
+		fmt->flags |= AVFMT_FLAG_CUSTOM_IO;
 		const double t_open = platform::now();
-		int err = avformat_open_input(&fmt, url_.c_str(), nullptr, nullptr);
+		int err = avformat_open_input(&fmt, nullptr, nullptr, nullptr);
 		if (err < 0) {
 			if (!abort_) fail("Couldn't open the stream: " + av_error(err));
 			free_io(io);
