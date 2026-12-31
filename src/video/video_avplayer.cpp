@@ -25,6 +25,8 @@
 #include <orbis/libkernel.h>
 
 #include <unistd.h>
+#include <fcntl.h>
+#include <sys/stat.h>
 
 #include <algorithm>
 #include <atomic>
@@ -133,13 +135,58 @@ bool direct_free(void *p) {
 	return true;
 }
 
+// --- Local USB / HDD file ---------------------------------------------------
+// sceAvPlayer uses the same random-access callbacks for local files and
+// network streams. Keep local I/O on the callback worker thread, using pread
+// so seeks from the decoder do not depend on a shared file offset.
+class LocalFileSource : public ByteSource {
+public:
+	explicit LocalFileSource(const std::string &path) : path_(path), fd_(-1), size_(0), aborted_(false) {}
+	~LocalFileSource() override { if (fd_ >= 0) ::close(fd_); }
+
+	bool open() override {
+		if (fd_ >= 0) return true;
+		fd_ = ::open(path_.c_str(), O_RDONLY);
+		if (fd_ < 0) { error_ = "Couldn't open the USB video file"; return false; }
+		struct stat st;
+		if (::fstat(fd_, &st) != 0 || !S_ISREG(st.st_mode) || st.st_size < 0) {
+			::close(fd_); fd_ = -1;
+			error_ = "Couldn't read the USB video file"; return false;
+		}
+		size_ = (uint64_t)st.st_size;
+		aborted_.store(false);
+		return size_ > 0;
+	}
+
+	int read(uint64_t pos, uint8_t *buf, int len) override {
+		if (aborted_.load() || fd_ < 0) return -1;
+		if (pos >= size_ || len <= 0) return 0;
+		const uint64_t remaining = size_ - pos;
+		if ((uint64_t)len > remaining) len = (int)remaining;
+		if (pos > (uint64_t)INT64_MAX) return -1;
+		const ssize_t n = ::pread(fd_, buf, (size_t)len, (off_t)pos);
+		return n < 0 ? -1 : (int)n;
+	}
+
+	uint64_t size() const override { return size_; }
+	void abort() override { aborted_.store(true); }
+	std::string error() override { return error_; }
+
+private:
+	std::string path_;
+	int fd_;
+	uint64_t size_;
+	std::atomic<bool> aborted_;
+	std::string error_;
+};
+
 // --- HTTP-backed file -------------------------------------------------------
 // AvPlayer calls the file callbacks on its own threads; each call is handed
 // to one I/O thread and waited for. The RangeReader downloads (and reads
 // ahead) on threads of its own.
 
 struct Stream {
-	Stream(const std::string &url, const std::vector<std::string> &headers) : reader(ByteSource::create(url, headers)) {}
+	Stream(const std::string &url, const std::vector<std::string> &headers) : reader(url.size() > 0 && url[0] == '/' ? std::unique_ptr<ByteSource>(new LocalFileSource(url)) : ByteSource::create(url, headers)) {}
 	std::unique_ptr<ByteSource> reader; // RangeReader or TorrentStream
 
 	threads::Mutex error_mutex;
