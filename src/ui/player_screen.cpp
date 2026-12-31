@@ -427,8 +427,12 @@ void PlayerScreen::update(double dt, uint32_t pressed) {
 			}
 			if (pressed & platform::BUTTON_LEFT) queue_seek(-SEEK_STEP);
 			if (pressed & platform::BUTTON_RIGHT) queue_seek(SEEK_STEP);
+			if (pressed & platform::BUTTON_L1) queue_seek(-SEEK_STEP);
+			if (pressed & platform::BUTTON_R1) queue_seek(SEEK_STEP);
+			if (pressed & platform::BUTTON_L2) queue_seek(-SEEK_STEP * 3);
+			if (pressed & platform::BUTTON_R2) queue_seek(SEEK_STEP * 3);
 			if (pressed & (platform::BUTTON_UP | platform::BUTTON_OPTIONS)) open_menu();
-			if (pressed & platform::BUTTON_DOWN) show_overlay();
+			if (pressed & (platform::BUTTON_DOWN | platform::BUTTON_SQUARE)) show_overlay();
 			if (pressed & platform::BUTTON_TRIANGLE) {
 				aspect_ = (aspect_ + 1) % ASPECT_COUNT;
 				write_pref(PREF_ASPECT, ASPECTS[aspect_].name);
