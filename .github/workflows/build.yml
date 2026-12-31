@@ -31,3 +31,5 @@ jobs:
           path: build_ps4/KingPlayer-PS4-*.pkg
           if-no-files-found: error
           retention-days: 14
+
+# Rebuild trigger for the local USB AVIO playback fix.
