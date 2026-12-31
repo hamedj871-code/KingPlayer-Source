@@ -12,6 +12,7 @@
 namespace {
 using theme::S;
 const float MARGIN_X = 120;
+const float H = 1080;
 float item_w() { return S(900); }
 float item_h() { return S(84); }
 float item_gap() { return S(16); }
@@ -159,10 +160,10 @@ void SettingsScreen::draw_mapping(Renderer &r) {
 	r.text(fonts_.page_header, "Controller mapping", MARGIN_X, S(96), theme::BASE_CONTENT);
 	r.text(fonts_.body, "Left / Right: change action    Triangle: reset    Circle: back",
 		MARGIN_X, S(136), theme::BASE_CONTENT_MUTED);
-	const float y0 = S(190), h = S(52), gap = S(8), w = S(1120);
+	const float y0 = S(185), h = S(48), gap = S(4), w = S(1120);
 	for (int i = 0; i < platform::CONTROLLER_KEY_COUNT; ++i) {
 		const float y = y0 + i * (h + gap);
-		if (y > H - S(80)) break;
+		if (y + h > H - S(48)) break;
 		const bool selected = i == mapping_index_;
 		ui::begin_focus(r, MARGIN_X, y, w, h, theme::radius_field(), selected ? 1.0f : 0.0f, 1.0f);
 		r.rounded_rect(MARGIN_X, y, w, h, theme::radius_field(), selected ? mix(theme::BASE_200, theme::PRIMARY, 0.22f) : theme::BASE_200);
