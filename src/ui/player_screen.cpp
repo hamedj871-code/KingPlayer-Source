@@ -684,10 +684,17 @@ void PlayerScreen::draw(Renderer &r) {
 		if (!args_.subtitle.empty()) r.text(fonts_.body, args_.subtitle, x, y + S(36), theme::BASE_CONTENT_MUTED);
 		const double duration = player_->duration();
 		const double position = pending_seek_ >= 0 ? pending_seek_ : player_->position();
-		const float vol_x = W - S(330), vol_y = H - S(230), vol_w = S(210);
-		const std::string vol_label = "Volume " + std::to_string(volume_percent_) + "%";
-		r.text(fonts_.small, vol_label, vol_x, vol_y, theme::BASE_CONTENT);
-		ui::progress(r, vol_x, vol_y + S(18), vol_w, S(7), volume_percent_ / 100.0f);
+		// Gold volume badge at the right edge, vertically centred.
+		const float vol_w = S(154), vol_h = S(92);
+		const float vol_x = W - S(184), vol_y = (H - vol_h) / 2;
+		r.rounded_rect(vol_x, vol_y, vol_w, vol_h, S(22), rgb(0x09080B, 0.82f));
+		r.rounded_rect(vol_x + S(3), vol_y + S(3), vol_w - S(6), vol_h - S(6), S(19), rgb(0x21182A, 0.94f));
+		const std::string vol_label = std::to_string(volume_percent_) + "%";
+		const float vol_text_w = fonts_.section.measure(vol_label);
+		r.text(fonts_.section, vol_label, vol_x + (vol_w - vol_text_w) / 2, vol_y + S(43), theme::ACCENT);
+		r.rounded_rect(vol_x + S(18), vol_y + S(62), vol_w - S(36), S(9), S(5), rgb(0xFFFFFF, 0.22f));
+		const float fill_w = (vol_w - S(36)) * (volume_percent_ / 100.0f);
+		if (fill_w > 0) r.rounded_rect(vol_x + S(18), vol_y + S(62), fill_w, S(9), S(5), theme::ACCENT);
 		const float bar_y = H - S(72);
 		ui::progress(r, x, bar_y, right - x, S(8), duration > 0 ? (float)(position / duration) : 0.0f);
 		const float ty = bar_y + S(42);
