@@ -30,7 +30,6 @@ enum Button : uint32_t {
 	DIRECTIONS = BUTTON_UP | BUTTON_DOWN | BUTTON_LEFT | BUTTON_RIGHT,
 };
 
-
 enum ControllerKey : int {
 	KEY_UP = 0, KEY_DOWN, KEY_LEFT, KEY_RIGHT,
 	KEY_CROSS, KEY_CIRCLE, KEY_OPTIONS, KEY_L1, KEY_R1,
@@ -38,57 +37,33 @@ enum ControllerKey : int {
 	CONTROLLER_KEY_COUNT
 };
 
-// A physical controller key can be assigned one logical action, or zero.
 void set_controller_mapping(int key, uint32_t action);
 uint32_t controller_mapping(int key);
 void reset_controller_mapping();
 
-// Creates the window / display and a current OpenGL ES 2 context.
-// The UI always draws in a logical `width` x `height` space.
 bool init(int width, int height);
-
-// Pumps events. Returns false when the app should quit (desktop only).
-// `held` receives the buttons currently held down.
 bool poll(uint32_t &held);
-
-// Shows the frame that was just drawn.
 void present();
-
-// Seconds since an arbitrary start point.
 double now();
-
-// Full path of a bundled asset, e.g. asset_path("fonts/Inter-Regular.ttf").
 std::string asset_path(const std::string &relative);
-
-// Viewport (in pixels) the logical space is drawn into.
 void viewport(int &x, int &y, int &w, int &h);
-
 void log(const char *fmt, ...);
-
-// Writable folder for the session and settings (ends with '/').
-// PS4: /data/stremio_ps4/   Desktop: $XDG_DATA_HOME/stremio_ps4/ (~/.local/share)
 std::string data_dir();
-
-// Wall-clock time, seconds since the Unix epoch.
 int64_t unix_time();
-
 bool read_file(const std::string &path, std::string &out);
 bool write_file(const std::string &path, const std::string &data);
 bool remove_file(const std::string &path);
 
 #if defined(STREMIO_PS4)
-// Loads libSceGnmDriver (AvPlayer's H.264 decoder needs it). Once loaded, the
-// system treats the app as a GNM app and won't suspend/close it until it
-// calls sceGnmSubmitDone; present() does that while the system UI is up.
+// GoldHEN process-level jailbreak, required to access /mnt/usbN outside
+// the normal application filesystem sandbox. It affects this process only.
+bool enable_usb_access();
+
+// Loads libSceGnmDriver (AvPlayer's H.264 decoder needs it).
 bool load_gnm_driver();
 #endif
 
-// Builds a shader program from one of Sony's precompiled shader names
-// (e.g. "swordfish/vpBasic.vert" + "swordfish/fpSolidColor.frag").
-// On desktop, equivalent GLSL is compiled instead. Returns 0 on failure.
 unsigned int load_program(const char *vertex_name, const char *fragment_name);
-
-// Desktop testing hook: true once the scripted test run is complete.
 bool should_quit();
 
 } // namespace platform
