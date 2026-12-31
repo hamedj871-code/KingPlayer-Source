@@ -98,6 +98,17 @@ void write_pref(const char *name, const std::string &value) {
 	platform::write_file(platform::data_dir() + name, value + "\n");
 }
 
+// Compact colour-coded media glyphs, drawn with the app's own font and shapes.
+void media_hint(Renderer &r, Font &font, const char *glyph, const char *label,
+		float x, float baseline, const Color &tone) {
+	const float h = S(42), w = S(42), y = baseline - h * 0.82f;
+	r.rounded_rect(x, y, w, h, S(13), mix(theme::BASE_200, tone, 0.22f));
+	r.rounded_rect(x + S(2), y + S(2), w - S(4), h - S(4), S(11), theme::BASE_200);
+	const float gw = font.measure(glyph);
+	r.text(font, glyph, x + (w - gw) / 2, baseline - S(1), tone);
+	r.text(font, label, x + w + S(10), baseline, theme::BASE_CONTENT_MUTED);
+}
+
 // Two codes for the same language ("en" / "eng" / "English")?
 bool same_language(const std::string &a, const std::string &b) {
 	if (a.empty() || b.empty()) return false;
@@ -639,9 +650,24 @@ void PlayerScreen::draw(Renderer &r) {
 		r.text(fonts_.body, format_time(position), x, ty, theme::BASE_CONTENT);
 		const std::string total = format_time(duration);
 		r.text(fonts_.body, total, right - fonts_.body.measure(total), ty, theme::BASE_CONTENT);
-		const std::vector<ui::Hint> hints = { { "\xC3\x97", "Play / Pause" }, { "\xE2\x97\x80 \xE2\x96\xB6", "Seek" },
-			{ "\xE2\x96\xB2", "Audio & subtitles" }, { "\xE2\x96\xB3", "Aspect ratio" }, { "\xE2\x97\x8B", "Back" } };
-		ui::hints(r, fonts_.small, hints, (W - ui::hints_width(fonts_.small, hints)) / 2, ty);
+		// Blue music note, gold flower on pause, and matching blue/gold/red action glyphs.
+		const float gap = S(28);
+		const char *play_glyph = state == VideoPlayer::PAUSED ? "✿" : "♫";
+		const float total = S(42) + S(10) + fonts_.small.measure("Play / Pause") +
+			gap + S(42) + S(10) + fonts_.small.measure("Seek") +
+			gap + S(42) + S(10) + fonts_.small.measure("Audio & subtitles") +
+			gap + S(42) + S(10) + fonts_.small.measure("Aspect ratio") +
+			gap + S(42) + S(10) + fonts_.small.measure("Back");
+		float hx = (W - total) / 2;
+		media_hint(r, fonts_.small, play_glyph, "Play / Pause", hx, ty, state == VideoPlayer::PAUSED ? theme::WARNING : theme::PRIMARY);
+		hx += S(42) + S(10) + fonts_.small.measure("Play / Pause") + gap;
+		media_hint(r, fonts_.small, "◀", "Seek", hx, ty, theme::WARNING);
+		hx += S(42) + S(10) + fonts_.small.measure("Seek") + gap;
+		media_hint(r, fonts_.small, "☷", "Audio & subtitles", hx, ty, theme::PRIMARY);
+		hx += S(42) + S(10) + fonts_.small.measure("Audio & subtitles") + gap;
+		media_hint(r, fonts_.small, "◇", "Aspect ratio", hx, ty, theme::WARNING);
+		hx += S(42) + S(10) + fonts_.small.measure("Aspect ratio") + gap;
+		media_hint(r, fonts_.small, "↩", "Back", hx, ty, theme::ERROR);
 		r.pop();
 	}
 
