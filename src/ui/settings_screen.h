@@ -14,7 +14,7 @@ public:
 	void draw(Renderer &r) override;
 
 private:
-	enum Action { SIGN_OUT, UI_SCALE, VIDEO_PLAYER };
+	enum Action { SIGN_OUT, UI_SCALE, CONTROLLER_MAPPING, VIDEO_PLAYER };
 	struct Item {
 		Action action;
 		std::string label, value;
@@ -24,6 +24,10 @@ private:
 	void refresh_items();
 	void activate();
 	void step_scale(int steps);
+	void update_mapping(double dt, uint32_t pressed);
+	void draw_mapping(Renderer &r);
+	void load_mapping();
+	void save_mapping();
 
 	Fonts &fonts_;
 	Navigator &navigator_;
@@ -33,4 +37,6 @@ private:
 	bool on_bar_ = false;
 	float sign_out_armed_ = 0; // seconds left to confirm sign-out
 	bool avplayer_ = false;
+	bool mapping_open_ = false;
+	int mapping_index_ = 0;
 };
