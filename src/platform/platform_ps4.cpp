@@ -35,6 +35,8 @@ struct SystemServiceStatus {
 extern "C" int32_t system_service_get_status(SystemServiceStatus *status) __asm__("sceSystemServiceGetStatus");
 bool g_system_service = false;
 
+using namespace platform;
+
 namespace {
 
 const char *LOG_PATH = "/data/stremio_ps4.log";
