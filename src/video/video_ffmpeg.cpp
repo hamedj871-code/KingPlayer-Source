@@ -156,6 +156,7 @@ public:
 	}
 
 	void set_paused(bool paused) { paused_ = paused; }
+	void set_volume(int percent) { volume_ = std::clamp(percent, 0, 100); }
 
 	void clear() {
 		threads::Lock lock(mutex_);
@@ -178,6 +179,8 @@ private:
 				threads::Lock lock(mutex_);
 				if (!paused_ && ring_.size() >= grain.size()) {
 					std::copy(ring_.begin(), ring_.begin() + grain.size(), grain.begin());
+					const float gain = volume_.load() / 100.0f;
+					if (gain < 0.999f) for (int16_t &sample : grain) sample = (int16_t)std::clamp((int)(sample * gain), -32768, 32767);
 					ring_.erase(ring_.begin(), ring_.begin() + grain.size());
 					in_flight_ = GRAIN;
 					have = true;
@@ -198,6 +201,7 @@ private:
 	threads::Mutex mutex_;
 	std::deque<int16_t> ring_;
 	int in_flight_ = 0;
+	std::atomic<int> volume_{ 100 };
 	std::atomic<bool> paused_{ true }, stop_{ false }, running_{ false };
 };
 
@@ -219,13 +223,21 @@ public:
 		if (dev_) SDL_CloseAudioDevice(dev_);
 		dev_ = 0;
 	}
-	void write(const int16_t *samples, int frames) { SDL_QueueAudio(dev_, samples, (Uint32)(frames * CHANNELS * 2)); }
+	void write(const int16_t *samples, int frames) {
+		const float gain = volume_ / 100.0f;
+		if (gain >= 0.999f) { SDL_QueueAudio(dev_, samples, (Uint32)(frames * CHANNELS * 2)); return; }
+		std::vector<int16_t> adjusted(samples, samples + (size_t)frames * CHANNELS);
+		for (int16_t &sample : adjusted) sample = (int16_t)std::clamp((int)(sample * gain), -32768, 32767);
+		SDL_QueueAudio(dev_, adjusted.data(), (Uint32)(adjusted.size() * sizeof(int16_t)));
+	}
 	double queued() { return SDL_GetQueuedAudioSize(dev_) / (double)(RATE * CHANNELS * 2); }
 	void set_paused(bool paused) { SDL_PauseAudioDevice(dev_, paused ? 1 : 0); }
+	void set_volume(int percent) { volume_ = std::clamp(percent, 0, 100); }
 	void clear() { SDL_ClearQueuedAudio(dev_); }
 
 private:
 	SDL_AudioDeviceID dev_ = 0;
+	std::atomic<int> volume_{ 100 };
 };
 
 #endif
@@ -279,6 +291,9 @@ public:
 			state_ = PAUSED;
 		}
 	}
+
+	void set_volume(int percent) override { audio_.set_volume(percent); volume_ = std::clamp(percent, 0, 100); }
+	int volume() const override { return volume_.load(); }
 
 	void seek(double seconds) override {
 		if (state_ == IDLE || state_ == FAILED) return;
@@ -923,6 +938,7 @@ private:
 	std::atomic<bool> want_playing_{ true };
 	Texture texture_;
 	AudioOut audio_;
+	std::atomic<int> volume_{ 100 };
 	bool audio_ok_ = false;
 
 	std::string url_;
