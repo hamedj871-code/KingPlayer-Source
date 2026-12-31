@@ -16,18 +16,46 @@ bool video_file(const std::string &name) {
  return ext==".mp4" || ext==".mkv" || ext==".avi" || ext==".mov" || ext==".m4v" || ext==".ts" || ext==".webm";
 }
 }
+
 LocalScreen::LocalScreen(Fonts &fonts, Navigator &nav):fonts_(fonts),nav_(nav) {
- for(int i=0;i<8;i++) {
-  std::string p="/mnt/usb"+std::to_string(i);
-  struct stat st; if(stat(p.c_str(),&st)==0 && S_ISDIR(st.st_mode)) { current_=p; break; }
- }
- if(current_.empty()) message_="USB drive not found. Connect a USB storage device.";
- else scan();
+ if(find_usb()) scan();
+ else message_="USB drive not found. Connect a USB storage device.";
 }
+
+bool LocalScreen::find_usb() {
+ // Discover USB mount points dynamically instead of assuming usb0 is present.
+ DIR *mnt=opendir("/mnt");
+ if(!mnt) {
+  platform::log("KingPlayer: cannot open /mnt");
+  return false;
+ }
+ struct dirent *de;
+ while((de=readdir(mnt))) {
+  std::string name=de->d_name;
+  if(name.size()<3 || name.compare(0,3,"usb")!=0) continue;
+  std::string path="/mnt/"+name;
+  DIR *probe=opendir(path.c_str());
+  if(probe) {
+   closedir(probe);
+   current_=path;
+   closedir(mnt);
+   platform::log("KingPlayer: USB mount found at %s",current_.c_str());
+   return true;
+  }
+ }
+ closedir(mnt);
+ return false;
+}
+
 void LocalScreen::scan() {
  entries_.clear(); selected_=0; scroll_=0;
  DIR *d=opendir(current_.c_str());
- if(!d) { message_="Cannot open folder"; return; }
+ if(!d) {
+  platform::log("KingPlayer: cannot open USB folder %s",current_.c_str());
+  current_.clear();
+  message_="USB drive not found. Reconnect the USB drive.";
+  return;
+ }
  message_.clear();
  struct dirent *de;
  while((de=readdir(d))) {
@@ -45,14 +73,36 @@ void LocalScreen::scan() {
  });
  if(entries_.empty()) message_="No video files or folders found here.";
 }
-void LocalScreen::update(double, uint32_t pressed) {
+
+void LocalScreen::update(double dt, uint32_t pressed) {
+ // Keep looking while no drive is mounted; this also handles USB insertion
+ // after KingPlayer has already started.
+ if(current_.empty()) {
+  retry_timer_+=dt;
+  if(retry_timer_>=1.5) {
+   retry_timer_=0;
+   if(find_usb()) scan();
+  }
+  if(pressed & (platform::BUTTON_TRIANGLE | platform::BUTTON_OPTIONS)) {
+   if(find_usb()) scan();
+  }
+  return;
+ }
+
  if(pressed & platform::BUTTON_BACK) {
-  if(current_!="/mnt" && current_.find("/mnt/usb")==0) {
+  if(current_.find("/mnt/usb")==0) {
    size_t pos=current_.find_last_of('/');
    std::string parent=current_.substr(0,pos);
-   if(parent=="/mnt") { current_=""; for(int i=0;i<8;i++){std::string p="/mnt/usb"+std::to_string(i);struct stat st;if(stat(p.c_str(),&st)==0&&S_ISDIR(st.st_mode)){current_=p;break;}} if(current_.empty()) message_="USB drive not found."; else scan(); }
-   else {current_=parent;scan();}
+   if(parent=="/mnt") {
+    current_.clear();
+    if(find_usb()) scan();
+    else message_="USB drive not found. Reconnect the USB drive.";
+   } else {current_=parent;scan();}
   }
+  return;
+ }
+ if(pressed & (platform::BUTTON_TRIANGLE | platform::BUTTON_OPTIONS)) {
+  scan();
   return;
  }
  if(pressed & platform::BUTTON_UP) selected_=std::max(0,selected_-1);
@@ -63,6 +113,7 @@ void LocalScreen::update(double, uint32_t pressed) {
   else {PlayerScreen::Args a; a.local_file=true; a.local_path=e.path; a.title=e.name; nav_.push(std::unique_ptr<Screen>(new PlayerScreen(fonts_,nav_,a)));}
  }
 }
+
 void LocalScreen::draw(Renderer &r) {
  const float W=1920;
  r.rect(0,0,W,1080,theme::BASE_100);
@@ -78,8 +129,8 @@ void LocalScreen::draw(Renderer &r) {
   float y=270+row*78;
   bool active=i==selected_;
   r.rounded_rect(100,y-42,1720,62,14,active?theme::BASE_300:theme::BASE_200);
-  std::string label=(entries_[i].directory?"📁  ":"♫  ")+entries_[i].name;
+  std::string label=(entries_[i].directory?"[DIR]  ":"[VIDEO]  ")+entries_[i].name;
   r.text(fonts_.body,fonts_.body.ellipsize(label,1640),135,y,active?theme::BASE_CONTENT:theme::BASE_CONTENT_MUTED);
  }
- r.text(fonts_.small,"✿  UP / DOWN   •   X Open   •   O Back",100,1010,theme::BASE_CONTENT_MUTED);
+ r.text(fonts_.small,"UP / DOWN   •   X Open   •   O Back   •   △ Refresh",100,1010,theme::BASE_CONTENT_MUTED);
 }
