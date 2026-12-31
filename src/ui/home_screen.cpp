@@ -170,7 +170,7 @@ void HomeScreen::draw(Renderer &r) {
 
 	// Header band: title, and the account (avatar + email) on the right.
 	r.rect(0, 0, W, rows_top() - 8, theme::BASE_100);
-	r.text(fonts_.page_header, "Stremio", MARGIN_X, S(96), theme::BASE_CONTENT);
+	r.text(fonts_.page_header, "KingPlayer", MARGIN_X, S(96), theme::ACCENT);
 	const std::string email = stremio().user_email();
 	const float email_x = W - MARGIN_X - fonts_.body.measure(email);
 	r.text(fonts_.body, email, email_x, S(90), theme::BASE_CONTENT_MUTED);
