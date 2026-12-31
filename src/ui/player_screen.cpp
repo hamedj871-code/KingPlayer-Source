@@ -132,6 +132,7 @@ PlayerScreen::PlayerScreen(Fonts &fonts, Navigator &nav, const Args &args)
 	const std::string source = args_.local_file ? args_.local_path : args_.stream.playable_url();
 	platform::log("player: open %s at %.1f s", args_.local_file ? source.c_str() : urls::for_log(source).c_str(), resume_ms / 1000.0);
 	player_->open(source, args_.local_file ? std::vector<std::string>() : args_.stream.request_headers, resume_ms / 1000.0);
+	volume_percent_ = player_->volume();
 	overlay_timer_ = OVERLAY_HIDE;
 	pref_sub_lang_ = read_pref(PREF_SUB);
 	pref_audio_lang_ = read_pref(PREF_AUDIO);
@@ -469,8 +470,20 @@ void PlayerScreen::update(double dt, uint32_t pressed) {
 			}
 			if (!args_.local_file && (pressed & platform::BUTTON_L2)) queue_seek(-SEEK_STEP * 3);
 			if (!args_.local_file && (pressed & platform::BUTTON_R2)) queue_seek(SEEK_STEP * 3);
-			if (pressed & (platform::BUTTON_UP | platform::BUTTON_OPTIONS)) open_menu();
-			if (pressed & (platform::BUTTON_DOWN | platform::BUTTON_SQUARE)) show_overlay();
+			if (pressed & platform::BUTTON_UP) {
+				volume_percent_ = std::min(100, volume_percent_ + 5);
+				player_->set_volume(volume_percent_);
+				show_overlay();
+				toast_.show("Volume " + std::to_string(volume_percent_) + "%");
+			}
+			if (pressed & platform::BUTTON_DOWN) {
+				volume_percent_ = std::max(0, volume_percent_ - 5);
+				player_->set_volume(volume_percent_);
+				show_overlay();
+				toast_.show("Volume " + std::to_string(volume_percent_) + "%");
+			}
+			if (pressed & platform::BUTTON_OPTIONS) open_menu();
+			if (pressed & platform::BUTTON_SQUARE) show_overlay();
 			if (pressed & platform::BUTTON_TRIANGLE) {
 				aspect_ = (aspect_ + 1) % ASPECT_COUNT;
 				write_pref(PREF_ASPECT, ASPECTS[aspect_].name);
@@ -671,6 +684,10 @@ void PlayerScreen::draw(Renderer &r) {
 		if (!args_.subtitle.empty()) r.text(fonts_.body, args_.subtitle, x, y + S(36), theme::BASE_CONTENT_MUTED);
 		const double duration = player_->duration();
 		const double position = pending_seek_ >= 0 ? pending_seek_ : player_->position();
+		const float vol_x = W - S(330), vol_y = H - S(230), vol_w = S(210);
+		const std::string vol_label = "Volume " + std::to_string(volume_percent_) + "%";
+		r.text(fonts_.small, vol_label, vol_x, vol_y, theme::BASE_CONTENT);
+		ui::progress(r, vol_x, vol_y + S(18), vol_w, S(7), volume_percent_ / 100.0f);
 		const float bar_y = H - S(72);
 		ui::progress(r, x, bar_y, right - x, S(8), duration > 0 ? (float)(position / duration) : 0.0f);
 		const float ty = bar_y + S(42);
