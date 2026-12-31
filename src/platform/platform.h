@@ -30,6 +30,19 @@ enum Button : uint32_t {
 	DIRECTIONS = BUTTON_UP | BUTTON_DOWN | BUTTON_LEFT | BUTTON_RIGHT,
 };
 
+
+enum ControllerKey : int {
+	KEY_UP = 0, KEY_DOWN, KEY_LEFT, KEY_RIGHT,
+	KEY_CROSS, KEY_CIRCLE, KEY_OPTIONS, KEY_L1, KEY_R1,
+	KEY_TRIANGLE, KEY_SQUARE, KEY_L2, KEY_R2, KEY_L3, KEY_R3,
+	CONTROLLER_KEY_COUNT
+};
+
+// A physical controller key can be assigned one logical action, or zero.
+void set_controller_mapping(int key, uint32_t action);
+uint32_t controller_mapping(int key);
+void reset_controller_mapping();
+
 // Creates the window / display and a current OpenGL ES 2 context.
 // The UI always draws in a logical `width` x `height` space.
 bool init(int width, int height);
