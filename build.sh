@@ -34,7 +34,7 @@ ps4)
 			exit 1
 		fi
 		"$engine" build -t kingplayer-ps4-build tools/docker
-		"$engine" run --rm --user "$(id -u):$(id -g)" -v "$PWD":/src stremio-ps4-build ./build.sh ps4 --local
+		"$engine" run --rm --user "$(id -u):$(id -g)" -v "$PWD":/src kingplayer-ps4-build ./build.sh ps4 --local
 	fi
 	;;
 desktop)
