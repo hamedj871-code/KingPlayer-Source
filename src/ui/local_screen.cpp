@@ -13,7 +13,7 @@ bool video_file(const std::string &name) {
  if(p==std::string::npos) return false;
  std::string ext=name.substr(p);
  for(char &c:ext) c=(char)std::tolower((unsigned char)c);
- return ext==".mp4" || ext==".mkv" || ext==".avi" || ext==".mov" || ext==".m4v" || ext==".ts" || ext==".webm";
+ return ext==".mp4" || ext==".mkv" || ext==".avi" || ext==".mpg" || ext==".mpeg" || ext==".m2ts" || ext==".mts" || ext==".ts" || ext==".m2t" || ext==".vob";
 }
 }
 
