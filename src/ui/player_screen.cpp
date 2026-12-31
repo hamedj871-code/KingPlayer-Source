@@ -653,12 +653,12 @@ void PlayerScreen::draw(Renderer &r) {
 		// Blue music note, gold flower on pause, and matching blue/gold/red action glyphs.
 		const float gap = S(28);
 		const char *play_glyph = state == VideoPlayer::PAUSED ? "✿" : "♫";
-		const float total = S(42) + S(10) + fonts_.small.measure("Play / Pause") +
+		const float hints_width = S(42) + S(10) + fonts_.small.measure("Play / Pause") +
 			gap + S(42) + S(10) + fonts_.small.measure("Seek") +
 			gap + S(42) + S(10) + fonts_.small.measure("Audio & subtitles") +
 			gap + S(42) + S(10) + fonts_.small.measure("Aspect ratio") +
 			gap + S(42) + S(10) + fonts_.small.measure("Back");
-		float hx = (W - total) / 2;
+		float hx = (W - hints_width) / 2;
 		media_hint(r, fonts_.small, play_glyph, "Play / Pause", hx, ty, state == VideoPlayer::PAUSED ? theme::WARNING : theme::PRIMARY);
 		hx += S(42) + S(10) + fonts_.small.measure("Play / Pause") + gap;
 		media_hint(r, fonts_.small, "◀", "Seek", hx, ty, theme::WARNING);
