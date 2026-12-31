@@ -184,7 +184,8 @@ bool poll(uint32_t &held) {
 	}
 	OrbisPadData data;
 	memset(&data, 0, sizeof(data));
-	if (scePadReadState(g_pad, &data) != 0 || !data.connected) {
+	// scePadRead supplies the full analog state, including L2/R2 pressure.
+	if (scePadRead(g_pad, &data, 1) != 0 || !data.connected) {
 		return true;
 	}
 	const uint32_t b = data.buttons;
@@ -199,6 +200,10 @@ bool poll(uint32_t &held) {
 	if (b & ORBIS_PAD_BUTTON_R1) held |= BUTTON_R1;
 	if (b & ORBIS_PAD_BUTTON_TRIANGLE) held |= BUTTON_TRIANGLE;
 	if (b & ORBIS_PAD_BUTTON_SQUARE) held |= BUTTON_SQUARE;
+	// Triggers are exposed both as button bits and as 0..255 pressure values.
+	// The pressure threshold avoids activating on minor analog noise.
+	if ((b & ORBIS_PAD_BUTTON_L2) || data.analogButtons.l2 > 32) held |= BUTTON_L2;
+	if ((b & ORBIS_PAD_BUTTON_R2) || data.analogButtons.r2 > 32) held |= BUTTON_R2;
 	// Left stick works like the D-pad.
 	const int sx = (int)data.leftStick.x - 128, sy = (int)data.leftStick.y - 128;
 	if (sx < -64) held |= BUTTON_LEFT;
