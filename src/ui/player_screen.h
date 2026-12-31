@@ -24,7 +24,8 @@ class PlayerScreen : public Screen {
 public:
 	struct Args {
 		StreamItem stream;
-		std::string meta_id, type, video_id, title, subtitle;
+		std::string meta_id, type, video_id, title, subtitle, local_path;
+		bool local_file = false;
 		bool has_meta = false;
 		MetaItem meta;
 	};
