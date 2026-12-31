@@ -11,9 +11,11 @@ public:
  void draw(Renderer &r) override;
 private:
  struct Entry { std::string name, path; bool directory=false; };
+ bool find_usb();
  void scan();
  Fonts &fonts_; Navigator &nav_;
  std::string current_, message_;
  std::vector<Entry> entries_;
  int selected_=0; float scroll_=0;
+ double retry_timer_=0;
 };
