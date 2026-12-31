@@ -704,9 +704,9 @@ void PlayerScreen::draw(Renderer &r) {
 		r.text(fonts_.body, format_time(position), x, ty, theme::BASE_CONTENT);
 		const std::string total = format_time(duration);
 		r.text(fonts_.body, total, right - fonts_.body.measure(total), ty, theme::BASE_CONTENT);
-		// Blue music note, gold flower on pause, and matching blue/gold/red action glyphs.
+		// Standard Play and Pause symbols, with the app\’s gold/purple styling.
 		const float gap = S(28);
-		const char *play_glyph = state == VideoPlayer::PAUSED ? "✿" : "♫";
+		const char *play_glyph = state == VideoPlayer::PAUSED ? "Ⅱ" : "▶";
 		const float hints_width = S(42) + S(10) + fonts_.small.measure("Play / Pause") +
 			gap + S(42) + S(10) + fonts_.small.measure("Seek") +
 			gap + S(42) + S(10) + fonts_.small.measure("Audio & subtitles") +
