@@ -190,7 +190,7 @@ bool poll(uint32_t &held) {
 	OrbisPadData data;
 	memset(&data, 0, sizeof(data));
 	// scePadRead supplies the full analog state, including L2/R2 pressure.
-	if (scePadRead(g_pad, &data, 1) != 0 || !data.connected) {
+	if (scePadReadState(g_pad, &data) != 0 || !data.connected) {
 		return true;
 	}
 	const uint32_t b = data.buttons;
