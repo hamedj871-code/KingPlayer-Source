@@ -173,6 +173,24 @@ void PlayerScreen::exit() {
 	nav_.pop();
 }
 
+bool PlayerScreen::play_adjacent_local_file(int step) {
+	if (!args_.local_file || args_.local_playlist.empty() || args_.local_index < 0) return false;
+	const int next = args_.local_index + step;
+	if (next < 0 || next >= (int)args_.local_playlist.size()) {
+		toast_.show(step > 0 ? "No next video" : "No previous video");
+		show_overlay();
+		return true;
+	}
+	PlayerScreen::Args next_args = args_;
+	next_args.local_index = next;
+	next_args.local_path = args_.local_playlist[next];
+	const size_t slash = next_args.local_path.find_last_of('/');
+	next_args.title = slash == std::string::npos ? next_args.local_path : next_args.local_path.substr(slash + 1);
+	nav_.pop();
+	nav_.push(std::unique_ptr<Screen>(new PlayerScreen(fonts_, nav_, next_args)));
+	return true;
+}
+
 void PlayerScreen::queue_seek(double step) {
 	const double base = pending_seek_ >= 0 ? pending_seek_ : player_->position();
 	const double duration = player_->duration();
@@ -443,8 +461,14 @@ void PlayerScreen::update(double dt, uint32_t pressed) {
 			if (pressed & platform::BUTTON_RIGHT) queue_seek(SEEK_STEP);
 			if (pressed & platform::BUTTON_L1) queue_seek(-SEEK_STEP);
 			if (pressed & platform::BUTTON_R1) queue_seek(SEEK_STEP);
-			if (pressed & platform::BUTTON_L2) queue_seek(-SEEK_STEP * 3);
-			if (pressed & platform::BUTTON_R2) queue_seek(SEEK_STEP * 3);
+			if (args_.local_file && (pressed & platform::BUTTON_L2)) {
+				if (play_adjacent_local_file(-1)) return;
+			}
+			if (args_.local_file && (pressed & platform::BUTTON_R2)) {
+				if (play_adjacent_local_file(1)) return;
+			}
+			if (!args_.local_file && (pressed & platform::BUTTON_L2)) queue_seek(-SEEK_STEP * 3);
+			if (!args_.local_file && (pressed & platform::BUTTON_R2)) queue_seek(SEEK_STEP * 3);
 			if (pressed & (platform::BUTTON_UP | platform::BUTTON_OPTIONS)) open_menu();
 			if (pressed & (platform::BUTTON_DOWN | platform::BUTTON_SQUARE)) show_overlay();
 			if (pressed & platform::BUTTON_TRIANGLE) {
