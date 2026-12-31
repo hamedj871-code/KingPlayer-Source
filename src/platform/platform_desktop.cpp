@@ -34,6 +34,8 @@
 #include "stb_image_write.h"
 #endif
 
+using namespace platform;
+
 namespace {
 
 SDL_Window *g_window = nullptr;
