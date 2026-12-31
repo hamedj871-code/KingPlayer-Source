@@ -143,8 +143,9 @@ void LocalScreen::draw(Renderer &r) {
   float y=270+row*78;
   bool active=i==selected_;
   r.rounded_rect(100,y-42,1720,62,14,active?theme::BASE_300:theme::BASE_200);
-  std::string label=(entries_[i].directory?"[DIR]  ":"[VIDEO]  ")+entries_[i].name;
-  r.text(fonts_.body,fonts_.body.ellipsize(label,1640),135,y,active?theme::BASE_CONTENT:theme::BASE_CONTENT_MUTED);
+  std::string label=(entries_[i].directory?"▣  ":"▶  ")+entries_[i].name;
+  const Color item_color = entries_[i].directory ? rgb(0xC77DFF) : (active ? theme::BASE_CONTENT : theme::BASE_CONTENT_MUTED);
+  r.text(fonts_.body,fonts_.body.ellipsize(label,1640),135,y,item_color);
  }
  r.text(fonts_.small,"UP / DOWN   •   X Open   •   O Back   •   △ Refresh   •   OPTIONS Settings",100,1010,theme::BASE_CONTENT_MUTED);
 }
