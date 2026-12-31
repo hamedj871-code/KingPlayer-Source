@@ -25,6 +25,8 @@ public:
 	struct Args {
 		StreamItem stream;
 		std::string meta_id, type, video_id, title, subtitle, local_path;
+		std::vector<std::string> local_playlist;
+		int local_index = -1;
 		bool local_file = false;
 		bool has_meta = false;
 		MetaItem meta;
@@ -54,6 +56,7 @@ private:
 	};
 
 	void queue_seek(double step);
+	bool play_adjacent_local_file(int step);
 	void exit();
 	void show_overlay();
 
