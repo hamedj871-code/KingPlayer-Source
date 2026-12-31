@@ -127,10 +127,11 @@ std::string tab_name(const std::string &lang) {
 
 PlayerScreen::PlayerScreen(Fonts &fonts, Navigator &nav, const Args &args)
 	: fonts_(fonts), nav_(nav), args_(args), player_(VideoPlayer::create()) {
-	const int64_t resume_ms = stremio().player_start(args_.meta_id, args_.video_id, args_.has_meta ? &args_.meta : nullptr);
-	session_ = true;
-	platform::log("player: open %s at %.1f s", urls::for_log(args_.stream.playable_url()).c_str(), resume_ms / 1000.0);
-	player_->open(args_.stream.playable_url(), args_.stream.request_headers, resume_ms / 1000.0);
+	const int64_t resume_ms = args_.local_file ? 0 : stremio().player_start(args_.meta_id, args_.video_id, args_.has_meta ? &args_.meta : nullptr);
+	session_ = !args_.local_file;
+	const std::string source = args_.local_file ? args_.local_path : args_.stream.playable_url();
+	platform::log("player: open %s at %.1f s", args_.local_file ? source.c_str() : urls::for_log(source).c_str(), resume_ms / 1000.0);
+	player_->open(source, args_.local_file ? std::vector<std::string>() : args_.stream.request_headers, resume_ms / 1000.0);
 	overlay_timer_ = OVERLAY_HIDE;
 	pref_sub_lang_ = read_pref(PREF_SUB);
 	pref_audio_lang_ = read_pref(PREF_AUDIO);
@@ -142,14 +143,16 @@ PlayerScreen::PlayerScreen(Fonts &fonts, Navigator &nav, const Args &args)
 
 	// Subtitles from add-ons (OpenSubtitles etc.), matched to this file when
 	// the stream says which file it is.
-	std::weak_ptr<int> alive = alive_;
-	const std::string type = args_.type.empty() ? "movie" : args_.type;
-	stremio().request_subtitles(type, args_.video_id, &args_.stream, [this, alive](std::vector<SubtitleItem> &subs) {
-		if (alive.expired()) return;
-		for (SubtitleItem &s : subs) addon_subs_.push_back(s);
-		rebuild_subtitle_options();
-		auto_select();
-	});
+	if (!args_.local_file) {
+		std::weak_ptr<int> alive = alive_;
+		const std::string type = args_.type.empty() ? "movie" : args_.type;
+		stremio().request_subtitles(type, args_.video_id, &args_.stream, [this, alive](std::vector<SubtitleItem> &subs) {
+			if (alive.expired()) return;
+			for (SubtitleItem &s : subs) addon_subs_.push_back(s);
+			rebuild_subtitle_options();
+			auto_select();
+		});
+	}
 }
 
 PlayerScreen::~PlayerScreen() {
@@ -406,7 +409,7 @@ void PlayerScreen::update(double dt, uint32_t pressed) {
 		if (state == VideoPlayer::PAUSED) show_overlay();
 		if (state == VideoPlayer::ENDED) {
 			const int64_t d = (int64_t)(player_->duration() * 1000);
-			stremio().player_time_changed(d, d);
+			if (session_) stremio().player_time_changed(d, d);
 			exit();
 			return;
 		}
@@ -456,7 +459,7 @@ void PlayerScreen::update(double dt, uint32_t pressed) {
 		seek_timer_ -= dt;
 		if (seek_timer_ <= 0) {
 			player_->seek(pending_seek_);
-			stremio().player_seeked((int64_t)(pending_seek_ * 1000), (int64_t)(player_->duration() * 1000));
+			if (session_) stremio().player_seeked((int64_t)(pending_seek_ * 1000), (int64_t)(player_->duration() * 1000));
 			pending_seek_ = -1;
 		}
 	}
@@ -465,7 +468,7 @@ void PlayerScreen::update(double dt, uint32_t pressed) {
 		report_timer_ -= dt;
 		if (report_timer_ <= 0) {
 			report_timer_ = REPORT_EVERY;
-			stremio().player_time_changed((int64_t)(player_->position() * 1000), (int64_t)(player_->duration() * 1000));
+			if (session_) stremio().player_time_changed((int64_t)(player_->position() * 1000), (int64_t)(player_->duration() * 1000));
 		}
 	}
 
