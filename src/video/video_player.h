@@ -40,6 +40,9 @@ public:
 	virtual void play() = 0;
 	virtual void pause() = 0;
 	virtual void seek(double seconds) = 0;
+	// Software master volume, 0 (mute) to 100 (original level).
+	virtual void set_volume(int percent) = 0;
+	virtual int volume() const = 0;
 
 	// Main thread, once per frame: uploads the newest frame, advances state.
 	virtual void update() = 0;
