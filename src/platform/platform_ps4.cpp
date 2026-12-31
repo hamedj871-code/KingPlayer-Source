@@ -46,6 +46,11 @@ EGLSurface g_surface = EGL_NO_SURFACE;
 EGLContext g_context = EGL_NO_CONTEXT;
 int g_width = 1920, g_height = 1080;
 int g_pad = -1;
+uint32_t g_mapping[CONTROLLER_KEY_COUNT] = {
+	BUTTON_UP, BUTTON_DOWN, BUTTON_LEFT, BUTTON_RIGHT,
+	BUTTON_ACCEPT, BUTTON_BACK, BUTTON_OPTIONS, BUTTON_L1, BUTTON_R1,
+	BUTTON_TRIANGLE, BUTTON_SQUARE, BUTTON_L2, BUTTON_R2, 0, 0
+};
 double g_last_present = 0.0;
 
 // Table exported by libScePrecompiledShaders (layout from the OpenOrbis
@@ -189,28 +194,45 @@ bool poll(uint32_t &held) {
 		return true;
 	}
 	const uint32_t b = data.buttons;
-	if (b & ORBIS_PAD_BUTTON_UP) held |= BUTTON_UP;
-	if (b & ORBIS_PAD_BUTTON_DOWN) held |= BUTTON_DOWN;
-	if (b & ORBIS_PAD_BUTTON_LEFT) held |= BUTTON_LEFT;
-	if (b & ORBIS_PAD_BUTTON_RIGHT) held |= BUTTON_RIGHT;
-	if (b & ORBIS_PAD_BUTTON_CROSS) held |= BUTTON_ACCEPT;
-	if (b & ORBIS_PAD_BUTTON_CIRCLE) held |= BUTTON_BACK;
-	if (b & ORBIS_PAD_BUTTON_OPTIONS) held |= BUTTON_OPTIONS;
-	if (b & ORBIS_PAD_BUTTON_L1) held |= BUTTON_L1;
-	if (b & ORBIS_PAD_BUTTON_R1) held |= BUTTON_R1;
-	if (b & ORBIS_PAD_BUTTON_TRIANGLE) held |= BUTTON_TRIANGLE;
-	if (b & ORBIS_PAD_BUTTON_SQUARE) held |= BUTTON_SQUARE;
-	// Triggers are exposed both as button bits and as 0..255 pressure values.
-	// The pressure threshold avoids activating on minor analog noise.
-	if ((b & ORBIS_PAD_BUTTON_L2) || data.analogButtons.l2 > 32) held |= BUTTON_L2;
-	if ((b & ORBIS_PAD_BUTTON_R2) || data.analogButtons.r2 > 32) held |= BUTTON_R2;
-	// Left stick works like the D-pad.
+	bool down[CONTROLLER_KEY_COUNT] = {};
+	down[KEY_UP] = (b & ORBIS_PAD_BUTTON_UP) != 0;
+	down[KEY_DOWN] = (b & ORBIS_PAD_BUTTON_DOWN) != 0;
+	down[KEY_LEFT] = (b & ORBIS_PAD_BUTTON_LEFT) != 0;
+	down[KEY_RIGHT] = (b & ORBIS_PAD_BUTTON_RIGHT) != 0;
+	down[KEY_CROSS] = (b & ORBIS_PAD_BUTTON_CROSS) != 0;
+	down[KEY_CIRCLE] = (b & ORBIS_PAD_BUTTON_CIRCLE) != 0;
+	down[KEY_OPTIONS] = (b & ORBIS_PAD_BUTTON_OPTIONS) != 0;
+	down[KEY_L1] = (b & ORBIS_PAD_BUTTON_L1) != 0;
+	down[KEY_R1] = (b & ORBIS_PAD_BUTTON_R1) != 0;
+	down[KEY_TRIANGLE] = (b & ORBIS_PAD_BUTTON_TRIANGLE) != 0;
+	down[KEY_SQUARE] = (b & ORBIS_PAD_BUTTON_SQUARE) != 0;
+	down[KEY_L2] = (b & ORBIS_PAD_BUTTON_L2) != 0 || data.analogButtons.l2 > 32;
+	down[KEY_R2] = (b & ORBIS_PAD_BUTTON_R2) != 0 || data.analogButtons.r2 > 32;
+	down[KEY_L3] = (b & ORBIS_PAD_BUTTON_L3) != 0;
+	down[KEY_R3] = (b & ORBIS_PAD_BUTTON_R3) != 0;
+	// Left stick directions share the D-pad's logical navigation actions.
 	const int sx = (int)data.leftStick.x - 128, sy = (int)data.leftStick.y - 128;
-	if (sx < -64) held |= BUTTON_LEFT;
-	if (sx > 64) held |= BUTTON_RIGHT;
-	if (sy < -64) held |= BUTTON_UP;
-	if (sy > 64) held |= BUTTON_DOWN;
+	if (sx < -64) down[KEY_LEFT] = true;
+	if (sx > 64) down[KEY_RIGHT] = true;
+	if (sy < -64) down[KEY_UP] = true;
+	if (sy > 64) down[KEY_DOWN] = true;
+	for (int i = 0; i < CONTROLLER_KEY_COUNT; ++i) if (down[i]) held |= g_mapping[i];
 	return true;
+}
+
+void set_controller_mapping(int key, uint32_t action) {
+	if (key >= 0 && key < CONTROLLER_KEY_COUNT) g_mapping[key] = action;
+}
+uint32_t controller_mapping(int key) {
+	return key >= 0 && key < CONTROLLER_KEY_COUNT ? g_mapping[key] : 0;
+}
+void reset_controller_mapping() {
+	const uint32_t defaults[CONTROLLER_KEY_COUNT] = {
+		BUTTON_UP, BUTTON_DOWN, BUTTON_LEFT, BUTTON_RIGHT,
+		BUTTON_ACCEPT, BUTTON_BACK, BUTTON_OPTIONS, BUTTON_L1, BUTTON_R1,
+		BUTTON_TRIANGLE, BUTTON_SQUARE, BUTTON_L2, BUTTON_R2, 0, 0
+	};
+	memcpy(g_mapping, defaults, sizeof(g_mapping));
 }
 
 bool load_gnm_driver() {
