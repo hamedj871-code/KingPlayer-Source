@@ -23,7 +23,8 @@ const uint32_t MAPPING_ACTIONS[] = { 0, platform::BUTTON_UP, platform::BUTTON_DO
 	platform::BUTTON_L1, platform::BUTTON_R1, platform::BUTTON_TRIANGLE, platform::BUTTON_SQUARE,
 	platform::BUTTON_L2, platform::BUTTON_R2 };
 const char *MAPPING_ACTION_NAMES[] = { "Disabled", "Up", "Down", "Left", "Right", "Play / Pause",
-	"Back", "Options", "L1 action", "R1 action", "Triangle action", "Square action", "L2 action", "R2 action" };
+	"Back", "Audio / subtitles", "Seek -10 sec", "Seek +10 sec", "Aspect ratio", "Show controls",
+	"Seek -30 sec", "Seek +30 sec" };
 const char *MAPPING_KEY_NAMES[] = { "D-pad Up", "D-pad Down", "D-pad Left", "D-pad Right", "Cross",
 	"Circle", "Options", "L1", "R1", "Triangle", "Square", "L2", "R2", "L3", "R3" };
 } // namespace
